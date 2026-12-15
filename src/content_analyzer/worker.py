@@ -13,6 +13,7 @@ from procrastinate import JobContext, RetryStrategy, builtin_tasks
 from procrastinate.exceptions import AlreadyEnqueued
 
 from content_analyzer import processing
+from content_analyzer.analysis import AnalysisRefusedError, BudgetExceededError
 from content_analyzer.config import get_settings
 from content_analyzer.db import get_sessionmaker
 
@@ -37,6 +38,16 @@ def process_item(context: JobContext, *, item_id: int) -> str:
             return "skipped"  # already processed, or another job has it
         try:
             processing.run_stages(session, item)
+        except BudgetExceededError:
+            session.rollback()
+            processing.finish(session, item_id, "queued")  # the sweeper retries after midnight UTC
+            session.commit()
+            return "budget"
+        except AnalysisRefusedError:
+            session.rollback()
+            processing.finish(session, item_id, "needs_review")
+            session.commit()
+            return "refused"
         except Exception:
             session.rollback()
             last = attempts + 1 >= MAX_ATTEMPTS

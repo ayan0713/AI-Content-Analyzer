@@ -5,6 +5,7 @@ value later is a one-line migration. The Python tuples below are the single sour
 """
 
 from datetime import date, datetime
+from decimal import Decimal
 from typing import Any
 
 from pgvector.sqlalchemy import Vector
@@ -20,6 +21,7 @@ from sqlalchemy import (
     Integer,
     LargeBinary,
     MetaData,
+    Numeric,
     SmallInteger,
     Text,
     UniqueConstraint,
@@ -47,6 +49,7 @@ PROCESSING_STATUSES = (
 TRIAGE_STATUSES = ("inbox", "kept", "acted_on", "snoozed", "archived", "dismissed")
 EXPIRY_CONFIDENCE = ("high", "low")
 EXPIRY_SOURCES = ("machine", "user")
+SUGGESTED_ACTIONS = ("apply", "build", "learn", "read", "get_link", "none")
 
 # Deterministic constraint names, so Alembic migrations can refer to them.
 NAMING_CONVENTION = {
@@ -109,6 +112,16 @@ class Item(Base):
     expires_on_confidence: Mapped[str | None] = mapped_column(Text)
     expires_on_source: Mapped[str | None] = mapped_column(Text)
 
+    # AI analysis (machine-owned). See analysis.py.
+    summary: Mapped[str | None] = mapped_column(Text)
+    topics: Mapped[list[str]] = mapped_column(ARRAY(Text), server_default="{}")
+    # 0 = unrelated to the owner's goals ... 3 = directly actionable for them.
+    relevance: Mapped[int | None] = mapped_column(SmallInteger)
+    suggested_action: Mapped[str | None] = mapped_column(Text)
+    analysis: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
+    analysis_model: Mapped[str | None] = mapped_column(Text)
+    analyzed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
     # sha256 of the analysed text; analysis/embedding re-run only when it changes (merge rule 5).
     text_hash: Mapped[bytes | None] = mapped_column(LargeBinary)
     embedding: Mapped[Any] = mapped_column(Vector(EMBEDDING_DIMS), nullable=True)
@@ -163,6 +176,12 @@ class Item(Base):
         CheckConstraint(
             "triage_status <> 'snoozed' OR snoozed_until IS NOT NULL", name="snooze_has_date"
         ),
+        CheckConstraint("relevance IS NULL OR relevance BETWEEN 0 AND 3", name="relevance"),
+        CheckConstraint(
+            "suggested_action IS NULL OR " + one_of("suggested_action", SUGGESTED_ACTIONS),
+            name="suggested_action",
+        ),
+        Index("ix_items_relevance", "relevance", postgresql_where="relevance IS NOT NULL"),
     )
 
 
@@ -218,3 +237,23 @@ class CaptureToken(Base):
         CheckConstraint("scope = 'capture:write'", name="scope"),
         CheckConstraint("octet_length(token_hash) = 32", name="token_hash_len"),
     )
+
+
+class LlmUsage(Base):
+    """One row per LLM call: the daily budget guard sums cost_usd (ADR-003)."""
+
+    __tablename__ = "llm_usage"
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), index=True
+    )
+    purpose: Mapped[str] = mapped_column(Text)
+    model: Mapped[str] = mapped_column(Text)
+    item_id: Mapped[int | None] = mapped_column(
+        BigInteger, ForeignKey("items.id", ondelete="SET NULL")
+    )
+    input_tokens: Mapped[int] = mapped_column(Integer)
+    output_tokens: Mapped[int] = mapped_column(Integer)
+    cost_usd: Mapped[Decimal] = mapped_column(Numeric(10, 6))
+    request_id: Mapped[str | None] = mapped_column(Text)

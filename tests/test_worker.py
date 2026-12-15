@@ -140,3 +140,31 @@ def test_failing_stage_requeues_then_fails_on_last_attempt(session: Session) -> 
         assert status(session, item_id) == "failed"
     finally:
         processing.STAGES[:] = saved
+
+
+def test_budget_and_refusal_do_not_consume_retries(session: Session) -> None:
+    from content_analyzer import worker
+    from content_analyzer.analysis import AnalysisRefusedError, BudgetExceededError
+
+    def over_budget(_s: Session, _i: Item) -> None:
+        raise BudgetExceededError
+
+    def refused(_s: Session, _i: Item) -> None:
+        raise AnalysisRefusedError("declined")
+
+    saved = list(processing.STAGES)
+    try:
+        a = new_item(session, 0)
+        processing.STAGES[:] = [over_budget]
+        run(lambda: worker.sweep(timestamp=0))
+        drain()
+        assert status(session, a) == "queued"
+        assert jobs(session)[0][1] == "succeeded"  # no retry scheduled; the sweeper re-queues
+
+        b = new_item(session, 1)
+        processing.STAGES[:] = [refused]
+        run(lambda: worker.sweep(timestamp=0))
+        drain()
+        assert status(session, b) == "needs_review"
+    finally:
+        processing.STAGES[:] = saved
