@@ -55,6 +55,11 @@ curl -X POST http://127.0.0.1:8000/api/captures \
 # -> 202 {"item_id": 1, "capture_id": 1, "outcome": "created"}
 ```
 
+## Save from your iPhone
+
+Free, with no server: an iOS Shortcut appends each shared link to a file in iCloud Drive, and the app imports
+that file every 5 minutes while it runs (ADR-007). Setup: [docs/iphone-shortcut.md](docs/iphone-shortcut.md).
+
 ## Import your Instagram history
 
 Request your data from Instagram (Accounts Center, Your information and permissions, Export your

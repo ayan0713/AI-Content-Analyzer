@@ -29,10 +29,18 @@ services:
     build: .
     # Apply migrations, then start the API (ADR-001: one app process).
     command: ["sh", "-c", "alembic upgrade head && exec uvicorn content_analyzer.main:app --host 0.0.0.0 --port 8000"]
+    # Settings such as ANTHROPIC_API_KEY come from .env; the values below override it.
+    env_file:
+      - path: .env
+        required: false
     environment:
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-app}:${POSTGRES_PASSWORD:-change-me}@postgres:5432/${POSTGRES_DB:-content}
       APP_ENV: dev
       RUN_WORKER: "true"
+      INBOX_FILE: /inbox/content-inbox.txt
+    # Phone saves (ADR-007): the iCloud Drive Shortcuts folder, read-only. Set INBOX_DIR in .env.
+    volumes:
+      - "${INBOX_DIR:-./data/inbox}:/inbox:ro"
     ports:
       - "127.0.0.1:8000:8000"
     depends_on:

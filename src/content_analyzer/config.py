@@ -17,6 +17,8 @@ class Settings(BaseSettings):
     worker_concurrency: int = 2
     # Built web inbox (npm run build in web/). Served at / when it exists; private per ADR-006.
     web_dist_dir: Path = Path("web/dist")
+    # Phone saves appended by the iOS Shortcut via iCloud Drive (ADR-007). Unset = not imported.
+    inbox_file: Path | None = None
 
     # LLM (ADR-003). No key = the analysis stage is skipped and items wait for a backfill.
     anthropic_api_key: str | None = None

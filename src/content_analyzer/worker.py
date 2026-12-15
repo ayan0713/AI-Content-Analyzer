@@ -7,6 +7,7 @@ row is the source of truth, so a lost or duplicated job can never lose or double
 import asyncio
 import contextlib
 import logging
+from pathlib import Path
 
 import procrastinate
 from procrastinate import JobContext, RetryStrategy, builtin_tasks
@@ -16,6 +17,7 @@ from content_analyzer import processing
 from content_analyzer.analysis import AnalysisRefusedError, BudgetExceededError
 from content_analyzer.config import get_settings
 from content_analyzer.db import get_sessionmaker
+from content_analyzer.importers.inbox_file import import_file
 
 log = logging.getLogger(__name__)
 
@@ -90,6 +92,25 @@ def _mark_queued(ids: list[int]) -> None:
     with get_sessionmaker()() as session:
         processing.mark_queued(session, ids)
         session.commit()
+
+
+def _import_inbox_file(path: Path) -> str:
+    with get_sessionmaker()() as session:
+        report = import_file(session, path)
+        session.commit()
+    if report.created or report.merged or report.failed:
+        log.info("inbox file: %s", report.summary())
+    return report.summary()
+
+
+@proc_app.periodic(cron="*/5 * * * *", periodic_id="import-inbox-file")
+@proc_app.task(name="import_inbox_file", queue="maintenance", queueing_lock="import-inbox-file")
+async def import_inbox_file(timestamp: int) -> str:
+    """Import phone saves from the iCloud Drive file (ADR-007). New items wait for the sweeper."""
+    path = get_settings().inbox_file
+    if path is None:
+        return "disabled"
+    return await asyncio.to_thread(_import_inbox_file, path)
 
 
 @proc_app.periodic(cron="0 4 * * 0", periodic_id="prune-jobs")
