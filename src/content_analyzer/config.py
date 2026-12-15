@@ -1,6 +1,7 @@
 """Settings, read from environment variables (and a local .env in development)."""
 
 from functools import lru_cache
+from pathlib import Path
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -14,6 +15,8 @@ class Settings(BaseSettings):
     # Run the Procrastinate worker inside the API process (ADR-001). Off for tests and CLIs.
     run_worker: bool = False
     worker_concurrency: int = 2
+    # Built web inbox (npm run build in web/). Served at / when it exists; private per ADR-006.
+    web_dist_dir: Path = Path("web/dist")
 
     # LLM (ADR-003). No key = the analysis stage is skipped and items wait for a backfill.
     anthropic_api_key: str | None = None

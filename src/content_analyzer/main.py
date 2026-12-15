@@ -3,9 +3,11 @@
 import asyncio
 import contextlib
 from collections.abc import AsyncIterator, Callable
+from pathlib import Path
 from typing import Annotated
 
 from fastapi import Depends, FastAPI, HTTPException, Response, status
+from fastapi.staticfiles import StaticFiles
 from sqlalchemy.orm import Session
 
 from content_analyzer import __version__
@@ -44,7 +46,9 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
                 await task
 
 
-def create_app(db_check: Callable[[], bool] = _default_health_check) -> FastAPI:
+def create_app(
+    db_check: Callable[[], bool] = _default_health_check, web_dir: Path | None = None
+) -> FastAPI:
     app = FastAPI(title="Content Analyzer", version=__version__, lifespan=lifespan)
     app.add_middleware(BodySizeLimitMiddleware)
     app.include_router(items_router)
@@ -70,6 +74,11 @@ def create_app(db_check: Callable[[], bool] = _default_health_check) -> FastAPI:
             raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(exc)) from exc
         session.commit()
         return result
+
+    # Last, so API routes always win. Private like /api/items: Caddy must not expose it (ADR-006).
+    web_dir = web_dir if web_dir is not None else get_settings().web_dist_dir
+    if (web_dir / "index.html").is_file():
+        app.mount("/", StaticFiles(directory=web_dir, html=True), name="web")
 
     return app
 

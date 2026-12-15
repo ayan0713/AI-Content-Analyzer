@@ -17,8 +17,10 @@ Read `docs/context-pack.md` first, then the ADR for the area you touch (`docs/ad
 - `src/content_analyzer/migrations/` Alembic migrations; change `models.py`, then
   `uv run alembic revision --autogenerate -m "..."` and review the file by hand
 - `tests/` pytest; tests marked `db` need `DATABASE_URL`
+- `web/` React + Vite inbox page (TypeScript); `src/types.ts` mirrors `api_items.py`, keep them in step
 - `docs/adr/` decision records; `docs/reviews/` external review dispositions
 
 ## Commands
 - `uv sync` install; `uv run pytest` test; `uv run ruff check . && uv run ruff format .` lint/format;
   `uv run mypy src` types; `uv run alembic upgrade head` migrate; `docker compose up --build` full local stack.
+- Web: `cd web && npm ci`, then `npm run dev` (proxies /api to :8000), `npm run typecheck`, `npm test`, `npm run build`.
