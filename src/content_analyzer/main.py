@@ -9,6 +9,7 @@ from fastapi import Depends, FastAPI, HTTPException, Response, status
 from sqlalchemy.orm import Session
 
 from content_analyzer import __version__
+from content_analyzer.api_items import router as items_router
 from content_analyzer.auth import require_capture_token
 from content_analyzer.captures import ingest
 from content_analyzer.config import get_settings
@@ -46,6 +47,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 def create_app(db_check: Callable[[], bool] = _default_health_check) -> FastAPI:
     app = FastAPI(title="Content Analyzer", version=__version__, lifespan=lifespan)
     app.add_middleware(BodySizeLimitMiddleware)
+    app.include_router(items_router)
 
     @app.get("/healthz", include_in_schema=False)
     def healthz(response: Response) -> dict[str, str]:
