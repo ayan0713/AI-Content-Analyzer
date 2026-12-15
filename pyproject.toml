@@ -14,6 +14,7 @@ dependencies = [
     "alembic>=1.20.1",
     "pgvector>=0.5.1",
     "procrastinate~=3.12.0",
+    "anthropic>=2.21.0",
 ]
 
 [dependency-groups]

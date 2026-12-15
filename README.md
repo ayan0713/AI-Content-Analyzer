@@ -6,7 +6,7 @@ A personal app that collects the posts I save on **Instagram** and **X**, analys
 ranks what is worth my attention, groups duplicates, and turns the best ones into actions.
 Built to run for one person on a ~$6/month VPS.
 
-> Status: Phase 1 in progress (schema and capture endpoint). Design decisions live in [`docs/adr/`](docs/adr/).
+> Status: Phase 1 in progress: capture, import, worker and AI analysis. Design decisions live in [`docs/adr/`](docs/adr/).
 
 ## How it works (planned)
 
@@ -65,6 +65,17 @@ uv run python -m content_analyzer.importers.instagram ~/Downloads/instagram-expo
 ```
 
 Re-running the same export is safe: saves already imported are skipped.
+
+## AI analysis
+
+Each item gets one Claude Haiku call: a short summary, topics, relevance to your goals (0-3), a
+suggested action (apply, build, learn, read, get_link) and any deadline. Spend is capped by
+`LLM_DAILY_BUDGET_USD` (default $0.50/day) and logged in `llm_usage`.
+
+```bash
+# after setting ANTHROPIC_API_KEY in .env, analyse everything processed without a key:
+uv run python -m content_analyzer.analysis backfill
+```
 
 ## Checks
 

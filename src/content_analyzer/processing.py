@@ -7,7 +7,8 @@
                                             --error, last attempt--> failed
 
 The sweeper re-queues anything a lost job left behind, so no item can be forgotten. Stages that
-call Claude or compute embeddings are added in later PRs; this module only owns the transitions.
+are listed in STAGES; this module owns the transitions. A stage may raise
+BudgetExceededError (item waits, no retry consumed) or AnalysisRefusedError (needs_review).
 """
 
 from collections.abc import Callable
@@ -22,8 +23,16 @@ STUCK_AFTER = timedelta(minutes=30)
 SWEEP_BATCH = 500
 
 Stage = Callable[[Session, Item], None]
+
+
+def analysis_stage(session: Session, item: Item) -> None:
+    from content_analyzer.analysis import analyze_item
+
+    analyze_item(session, item)
+
+
 # Ordered processing stages. Each one must be safe to re-run (jobs can retry).
-STAGES: list[Stage] = []
+STAGES: list[Stage] = [analysis_stage]
 
 
 def claim(session: Session, item_id: int) -> Item | None:
