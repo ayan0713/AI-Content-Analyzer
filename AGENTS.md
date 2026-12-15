@@ -11,10 +11,12 @@ Read `docs/context-pack.md` first, then the ADR for the area you touch (`docs/ad
 - Model IDs come from env vars (`LLM_MODEL_*`), never hard-coded in logic.
 
 ## Layout
-- `src/content_analyzer/` application package (FastAPI app, config, db)
+- `src/content_analyzer/` application package (FastAPI app, config, db, `models.py` tables)
+- `src/content_analyzer/migrations/` Alembic migrations; change `models.py`, then
+  `uv run alembic revision --autogenerate -m "..."` and review the file by hand
 - `tests/` pytest; tests marked `db` need `DATABASE_URL`
 - `docs/adr/` decision records; `docs/reviews/` external review dispositions
 
 ## Commands
 - `uv sync` install; `uv run pytest` test; `uv run ruff check . && uv run ruff format .` lint/format;
-  `uv run mypy src` types; `docker compose up --build` full local stack.
+  `uv run mypy src` types; `uv run alembic upgrade head` migrate; `docker compose up --build` full local stack.

@@ -6,7 +6,7 @@ A personal app that collects the posts I save on **Instagram** and **X**, analys
 ranks what is worth my attention, groups duplicates, and turns the best ones into actions.
 Built to run for one person on a ~$6/month VPS.
 
-> Status: Phase 0, project skeleton. Design decisions live in [`docs/adr/`](docs/adr/).
+> Status: Phase 1 in progress (database schema). Design decisions live in [`docs/adr/`](docs/adr/).
 
 ## How it works (planned)
 
@@ -39,6 +39,7 @@ Development without Docker for the app:
 ```bash
 uv sync
 docker compose up -d postgres
+uv run alembic upgrade head   # create or update tables
 uv run uvicorn content_analyzer.main:app --reload
 ```
 
