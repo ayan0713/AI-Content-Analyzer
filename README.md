@@ -53,6 +53,19 @@ curl -X POST http://127.0.0.1:8000/api/captures \
 # -> 202 {"item_id": 1, "capture_id": 1, "outcome": "created"}
 ```
 
+## Import your Instagram history
+
+Request your data from Instagram (Accounts Center, Your information and permissions, Export your
+information, choose **Saved**, format **JSON**). Then:
+
+```bash
+uv run python -m content_analyzer.importers.instagram ~/Downloads/instagram-export.zip --dry-run
+uv run python -m content_analyzer.importers.instagram ~/Downloads/instagram-export.zip
+# -> 259 saves: 259 new, 0 merged, 0 already imported, 0 failed
+```
+
+Re-running the same export is safe: saves already imported are skipped.
+
 ## Checks
 
 ```bash
