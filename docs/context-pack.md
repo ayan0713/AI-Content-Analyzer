@@ -17,7 +17,7 @@ worth attention, groups duplicates, and turns a few items into actions. Daily us
 
 ## Stack (ADR-001..003)
 FastAPI + Pydantic + SQLAlchemy/Alembic; Postgres 16 + pgvector (self-hosted, exact search, no ANN index yet); Procrastinate queue + 5-min outbox sweeper; React/Vite static
-frontend; Caddy; Docker Compose on Hetzner CX23; local embeddings (bge-small, 384d); Claude Haiku 5.5 (`claude-haiku-5-5`) for per-item
+frontend; Docker Compose on the owner's laptop for now (ADR-007; Hetzner/Google Cloud later, with Caddy); local embeddings (bge-small, 384d); Claude Haiku 5.5 (`claude-haiku-5-5`) for per-item
 analysis, Sonnet 5.5 (`claude-sonnet-5-5`) only on demand, model IDs set by env vars, $0.50/day LLM budget guard; nightly encrypted backups to Cloudflare R2.
 
 ## Core contract (ADR-004)
@@ -38,6 +38,7 @@ the highest-value items are time-bound (internships, fellowships). So: triage, d
 - 004 CaptureEnvelope + single ingestion API - proposed
 - 005 Muse is optional, never a dependency - proposed
 - 006 Auth: UI private over Tailscale; only POST /api/captures (bearer token) and /healthz public - proposed
+- 007 Laptop first ($0): phone saves via an iCloud Drive file imported every 5 min; no public surface - proposed
 
 ## Rules for reviewers
 Do not propose a different overall stack unless a constraint makes this one impossible. Mark uncertain facts UNVERIFIED.

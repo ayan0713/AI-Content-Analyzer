@@ -2,6 +2,7 @@
 
 - Status: proposed (new, from Gemini review 2026-12-15)
 - Date: 2026-12-15
+- Amended by: ADR-007 (laptop first, no public surface for now)
 
 ## Context
 Public VPS. Clients: React UI (owner only), iOS Shortcut, Chrome extension, optional Muse MCP connector.
