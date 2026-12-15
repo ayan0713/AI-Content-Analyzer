@@ -63,6 +63,15 @@ Each must produce the same normalised record, be idempotent, and never lose data
   never on whole files. Tests include 4-byte emoji, smart quotes and already-correct strings (must be unchanged).
 - History scope: what the export contains (Jan-Dec 2026). No recovery of older saves.
 
+## Implementation notes (PR 3, 2026-12-15)
+- `idempotency_key` is optional in the envelope: when omitted the server derives it from the canonical URL
+  (`ig:share:<shortcode>`, `ig:export:<shortcode>`, `x:bm:<tweet_id>`, `ig:ext:<shortcode>`, or
+  `<method>:url:<sha256>` when no id is known). Clients such as the iOS Shortcut stay simple.
+- Order-independent merge: each capture stores its normalised fields and source trust; the item's platform
+  fields are rebuilt from all captures choosing by (trust, length, value). Tested over every permutation.
+- An unexpanded `/share/` link cannot be matched to the export later (the export only has `/reel/` URLs), so
+  the Shortcut's Expand URL step is required, not optional. Such items stay separate until that is solved.
+
 ## Consequences
 - + Adding a capture path never touches the core; captures are never lost or clobbered; user decisions are safe from jobs.
 - - Merge rules add code; covered by a property test (any order of the same captures yields the same item).

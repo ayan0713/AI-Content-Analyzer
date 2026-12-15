@@ -6,7 +6,7 @@ A personal app that collects the posts I save on **Instagram** and **X**, analys
 ranks what is worth my attention, groups duplicates, and turns the best ones into actions.
 Built to run for one person on a ~$6/month VPS.
 
-> Status: Phase 1 in progress (database schema). Design decisions live in [`docs/adr/`](docs/adr/).
+> Status: Phase 1 in progress (schema and capture endpoint). Design decisions live in [`docs/adr/`](docs/adr/).
 
 ## How it works (planned)
 
@@ -41,6 +41,16 @@ uv sync
 docker compose up -d postgres
 uv run alembic upgrade head   # create or update tables
 uv run uvicorn content_analyzer.main:app --reload
+```
+
+## Send a capture
+
+```bash
+uv run python -m content_analyzer.tokens create shortcut     # prints a token once
+curl -X POST http://127.0.0.1:8000/api/captures \
+  -H "Authorization: Bearer <token>" -H "Content-Type: application/json" \
+  -d '{"capture_method": "share", "original_url": "https://www.instagram.com/reel/<code>/"}'
+# -> 202 {"item_id": 1, "capture_id": 1, "outcome": "created"}
 ```
 
 ## Checks

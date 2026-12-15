@@ -20,6 +20,7 @@ from sqlalchemy import (
     Integer,
     LargeBinary,
     MetaData,
+    SmallInteger,
     Text,
     UniqueConstraint,
     func,
@@ -183,10 +184,15 @@ class Capture(Base):
     capture_token_id: Mapped[int | None] = mapped_column(
         BigInteger, ForeignKey("capture_tokens.id", ondelete="SET NULL")
     )
+    # Normalised envelope fields and the source's trust rank, so the item can be rebuilt from its
+    # captures in any order with the same result (ADR-004 merge rules).
+    fields: Mapped[dict[str, Any]] = mapped_column(JSONB, server_default="{}")
+    source_trust: Mapped[int] = mapped_column(SmallInteger)
 
     __table_args__ = (
         CheckConstraint(one_of("platform", PLATFORMS), name="platform"),
         CheckConstraint(one_of("capture_method", CAPTURE_METHODS), name="capture_method"),
+        CheckConstraint("source_trust BETWEEN 1 AND 3", name="source_trust"),
     )
 
 

@@ -3,35 +3,21 @@
 import hashlib
 import os
 from collections.abc import Iterator
-from pathlib import Path
 
 import pytest
 from alembic import command
 from alembic.autogenerate import compare_metadata
-from alembic.config import Config
 from alembic.migration import MigrationContext
 from sqlalchemy import Connection, create_engine, text
 from sqlalchemy.exc import IntegrityError
 
 from content_analyzer.models import Base
+from tests.conftest import alembic_config
 
 pytestmark = [
     pytest.mark.db,
     pytest.mark.skipif("DATABASE_URL" not in os.environ, reason="needs Postgres"),
 ]
-
-ROOT = Path(__file__).resolve().parents[1]
-
-
-def alembic_config() -> Config:
-    return Config(str(ROOT / "alembic.ini"))
-
-
-@pytest.fixture(scope="module")
-def migrated() -> None:
-    cfg = alembic_config()
-    command.downgrade(cfg, "base")
-    command.upgrade(cfg, "head")
 
 
 @pytest.fixture
@@ -141,8 +127,8 @@ def test_capture_idempotency_key_is_unique(conn: Connection) -> None:
     item_id = insert_item(conn)
     sql = text(
         "INSERT INTO captures (item_id, idempotency_key, platform, capture_method, original_url,"
-        " envelope_version, raw_payload)"
-        " VALUES (:item, 'ig:export:ABC123', 'instagram', 'export', 'https://x', 1, '{}')"
+        " envelope_version, raw_payload, source_trust)"
+        " VALUES (:item, 'ig:export:ABC123', 'instagram', 'export', 'https://x', 1, '{}', 3)"
     )
     conn.execute(sql, {"item": item_id})
     with pytest.raises(IntegrityError):
