@@ -2,6 +2,7 @@
 
 - Status: proposed (revised 2026-12-15 after Gemini review)
 - Date: 2026-12-15
+- Amended by: ADR-007 (laptop first, no public surface for now)
 - Deciders: Owner (accepts), Claude (proposes)
 - Reviewed by: Gemini (2026-12-15); ChatGPT (pending)
 
