@@ -11,7 +11,7 @@ from alembic.migration import MigrationContext
 from sqlalchemy import Connection, create_engine, text
 from sqlalchemy.exc import IntegrityError
 
-from content_analyzer.models import Base
+from content_analyzer.models import Base, alembic_include_name
 from tests.conftest import alembic_config
 
 pytestmark = [
@@ -52,7 +52,8 @@ def test_downgrade_and_upgrade_round_trip(migrated: None) -> None:
 
 
 def test_models_match_migrations(conn: Connection) -> None:
-    diff = compare_metadata(MigrationContext.configure(conn), Base.metadata)
+    ctx = MigrationContext.configure(conn, opts={"include_name": alembic_include_name})
+    diff = compare_metadata(ctx, Base.metadata)
     assert diff == []
 
 

@@ -6,7 +6,7 @@ from alembic import context
 from sqlalchemy import create_engine, pool
 
 from content_analyzer.config import get_settings
-from content_analyzer.models import Base
+from content_analyzer.models import Base, alembic_include_name
 
 config = context.config
 if config.config_file_name is not None:
@@ -14,12 +14,15 @@ if config.config_file_name is not None:
 
 target_metadata = Base.metadata
 
+include_name = alembic_include_name
+
 
 def run_migrations_offline() -> None:
     context.configure(
         url=get_settings().database_url,
         target_metadata=target_metadata,
         literal_binds=True,
+        include_name=include_name,
         dialect_opts={"paramstyle": "named"},
         compare_type=True,
     )
@@ -30,7 +33,12 @@ def run_migrations_offline() -> None:
 def run_migrations_online() -> None:
     engine = create_engine(get_settings().database_url, poolclass=pool.NullPool)
     with engine.connect() as connection:
-        context.configure(connection=connection, target_metadata=target_metadata, compare_type=True)
+        context.configure(
+            connection=connection,
+            target_metadata=target_metadata,
+            compare_type=True,
+            include_name=include_name,
+        )
         with context.begin_transaction():
             context.run_migrations()
 

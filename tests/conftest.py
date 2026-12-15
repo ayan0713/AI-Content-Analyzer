@@ -34,7 +34,12 @@ def clean_db(migrated: None) -> Iterator[None]:
 
     def truncate() -> None:
         with get_engine().begin() as conn:
-            conn.execute(text("TRUNCATE captures, items, capture_tokens RESTART IDENTITY CASCADE"))
+            conn.execute(
+                text(
+                    "TRUNCATE captures, items, capture_tokens, procrastinate_jobs,"
+                    " procrastinate_periodic_defers, procrastinate_events RESTART IDENTITY CASCADE"
+                )
+            )
 
     truncate()
     yield

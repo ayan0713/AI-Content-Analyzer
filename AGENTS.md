@@ -8,6 +8,8 @@ Read `docs/context-pack.md` first, then the ADR for the area you touch (`docs/ad
   The worker never fetches instagram.com or x.com (ADR-004).
 - An ADR change needs the owner's approval. Code that contradicts an accepted ADR needs a new ADR first.
 - Small PRs: one concern each, with tests. CI must be green before merge.
+- Procrastinate is pinned (`~=3.12.0`); upgrading it needs an Alembic migration with its SQL migrations.
+- Background work: add a stage to `processing.STAGES`; stages must be safe to re-run.
 - Model IDs come from env vars (`LLM_MODEL_*`), never hard-coded in logic.
 
 ## Layout

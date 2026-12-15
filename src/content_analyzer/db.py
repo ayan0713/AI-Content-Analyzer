@@ -33,3 +33,19 @@ def get_session() -> Iterator[Session]:
     """FastAPI dependency: one session per request. Callers commit explicitly."""
     with get_sessionmaker()() as session:
         yield session
+
+
+def worker_is_alive(engine: Engine, max_age_seconds: int = 600) -> bool:
+    """True if a Procrastinate worker sent a heartbeat recently (ADR-003 health check)."""
+    try:
+        with engine.connect() as conn:
+            fresh = conn.execute(
+                text(
+                    "SELECT EXISTS (SELECT 1 FROM procrastinate_workers"
+                    " WHERE last_heartbeat > now() - make_interval(secs => :secs))"
+                ),
+                {"secs": max_age_seconds},
+            ).scalar()
+    except Exception:
+        return False
+    return bool(fresh)

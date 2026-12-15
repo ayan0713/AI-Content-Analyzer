@@ -63,6 +63,11 @@ def one_of(column: str, values: tuple[str, ...]) -> str:
     return f"{column} IN ({quoted})"
 
 
+def alembic_include_name(name: str | None, type_: str, parent_names: object) -> bool:
+    """Procrastinate owns its tables; Alembic only creates them (see its migration)."""
+    return not (type_ == "table" and name is not None and name.startswith("procrastinate_"))
+
+
 class Base(DeclarativeBase):
     metadata = MetaData(naming_convention=NAMING_CONVENTION)
 
