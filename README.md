@@ -34,6 +34,8 @@ docker compose up --build     # Postgres + app on http://127.0.0.1:8000
 curl http://127.0.0.1:8000/healthz
 ```
 
+Then open http://127.0.0.1:8000 for the inbox.
+
 Development without Docker for the app:
 
 ```bash
@@ -77,12 +79,27 @@ suggested action (apply, build, learn, read, get_link) and any deadline. Spend i
 uv run python -m content_analyzer.analysis backfill
 ```
 
+## Web inbox
+
+A single page that lists your saves ranked by relevance and deadline, with Keep, Done, Dismiss,
+Snooze, notes and your own deadlines. The Docker image builds it and the app serves it at `/`.
+It is private: like `/api/items`, it must only be reachable on localhost or over Tailscale (ADR-006).
+
+To work on the page with live reload (needs Node 22), run the app as above, then:
+
+```bash
+cd web
+npm install
+npm run dev                   # http://localhost:5173, /api is proxied to the app on :8000
+```
+
 ## Checks
 
 ```bash
 uv run ruff check . && uv run ruff format --check .
 uv run mypy src
 uv run pytest
+cd web && npm run typecheck && npm test
 ```
 
 ## Privacy

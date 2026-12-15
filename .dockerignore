@@ -1,0 +1,16 @@
+# Keep the build context small and free of personal data (the repo is public; exports stay local).
+.git
+.venv
+**/__pycache__
+.pytest_cache
+.ruff_cache
+.mypy_cache
+web/node_modules
+web/dist
+data
+exports
+*.zip
+saved_posts.json
+*instagram*.csv
+.env
+.env.*
