@@ -34,5 +34,16 @@ Review finding: same-transaction enqueue only works if SQLAlchemy and Procrastin
 - On 401 / `invalid_grant`: set source status `reauth_required`, stop X jobs, alert.
 - Incremental sync stops paginating at the first known tweet id.
 
+## Implementation notes (worker PR, 2026-12-15)
+- **Day-1 spike resolved by design:** captures do not enqueue at all. They leave the item `discovered`; the sweeper
+  (every 5 min) defers one `process_item` job per waiting item with `queueing_lock="item:<id>"`, so re-sweeping never
+  duplicates a job. No shared SQLAlchemy/Procrastinate connection is needed. Worst-case pickup delay: 5 minutes.
+- `claim` moves `discovered|queued -> processing` atomically; `finish` only leaves `processing`, so a reset or a
+  re-capture during processing is never overwritten. Failure -> `queued` (retry) or `failed` on the last of 5 attempts.
+- Worker heartbeat uses Procrastinate's own `procrastinate_workers.last_heartbeat`; `/healthz` requires it to be
+  < 10 min old when `RUN_WORKER=true`. No extra heartbeat table.
+- Procrastinate is pinned `~=3.12.0`; its schema is applied by an Alembic migration. Upgrades need a new migration
+  that runs Procrastinate's own SQL migration files.
+
 ## Consequences
 - + No new infrastructure; crash-safe even if atomic enqueue fails; no job-table bloat.

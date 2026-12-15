@@ -1,6 +1,8 @@
 """FastAPI application factory."""
 
-from collections.abc import Callable
+import asyncio
+import contextlib
+from collections.abc import AsyncIterator, Callable
 from typing import Annotated
 
 from fastapi import Depends, FastAPI, HTTPException, Response, status
@@ -9,18 +11,40 @@ from sqlalchemy.orm import Session
 from content_analyzer import __version__
 from content_analyzer.auth import require_capture_token
 from content_analyzer.captures import ingest
+from content_analyzer.config import get_settings
 from content_analyzer.contracts import CaptureEnvelope, CaptureResult
-from content_analyzer.db import database_is_up, get_engine, get_session
+from content_analyzer.db import database_is_up, get_engine, get_session, worker_is_alive
 from content_analyzer.limits import BodySizeLimitMiddleware
 from content_analyzer.urls import InvalidUrlError
 
 
-def _default_db_check() -> bool:
-    return database_is_up(get_engine())
+def _default_health_check() -> bool:
+    engine = get_engine()
+    if not database_is_up(engine):
+        return False
+    return worker_is_alive(engine) if get_settings().run_worker else True
 
 
-def create_app(db_check: Callable[[], bool] = _default_db_check) -> FastAPI:
-    app = FastAPI(title="Content Analyzer", version=__version__)
+@contextlib.asynccontextmanager
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    """Start the Procrastinate worker in this process when RUN_WORKER=true (ADR-001)."""
+    if not get_settings().run_worker:
+        yield
+        return
+    from content_analyzer.worker import proc_app, run_worker
+
+    async with proc_app.open_async():
+        task = asyncio.create_task(run_worker(), name="procrastinate-worker")
+        try:
+            yield
+        finally:
+            task.cancel()
+            with contextlib.suppress(asyncio.CancelledError):
+                await task
+
+
+def create_app(db_check: Callable[[], bool] = _default_health_check) -> FastAPI:
+    app = FastAPI(title="Content Analyzer", version=__version__, lifespan=lifespan)
     app.add_middleware(BodySizeLimitMiddleware)
 
     @app.get("/healthz", include_in_schema=False)
