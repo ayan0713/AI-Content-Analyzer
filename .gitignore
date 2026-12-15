@@ -1,0 +1,36 @@
+# --- Personal data: NEVER commit (this repo is public) ---
+data/
+exports/
+*.zip
+saved_posts.json
+*instagram*.csv
+*.sqlite
+*.dump
+*.sql.gz
+
+# --- Secrets ---
+.env
+.env.*
+!.env.example
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+dist/
+build/
+*.egg-info/
+
+# --- Frontend (later) ---
+node_modules/
+web/dist/
+
+# --- Editors / OS ---
+.idea/
+.vscode/
+.DS_Store
